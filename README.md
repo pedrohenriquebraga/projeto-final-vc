@@ -33,8 +33,8 @@ Desenvolver uma aplicação em Python capaz de segmentar objetos por faixa de co
 
 ```bash
 PYTHONPATH=src python src/main.py
-
 ---
+Serão abertas duas janelas: a imagem original com as detecções (caixa, centroide e contagem) e a máscara HSV após a morfologia.
 
 ## 📁 Estrutura do Projeto
 
