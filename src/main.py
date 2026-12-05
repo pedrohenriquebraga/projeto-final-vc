@@ -12,25 +12,27 @@ def process_frame(
     lower_hsv: np.ndarray,
     upper_hsv: np.ndarray,
     min_area: int = 800,
-) -> tuple[np.ndarray, np.ndarray]:
-    """Applies the color segmentation pipeline and returns (output, mask)."""
+) -> tuple[np.ndarray, np.ndarray, int]:
+    """Applies the color segmentation pipeline and returns (output, mask, object_count)."""
     blurred = cv2.GaussianBlur(frame, (5, 5), 0)
     hsv = cv2.cvtColor(blurred, cv2.COLOR_BGR2HSV)
     mask = mask_hsv(hsv, lower_hsv, upper_hsv)
 
     contours, _ = cv2.findContours(mask, cv2.RETR_EXTERNAL, cv2.CHAIN_APPROX_SIMPLE)
     output = frame.copy()
+    object_count = 0
 
     for contour in contours:
         area = cv2.contourArea(contour)
         if area > min_area:
+            object_count += 1
             x, y, w, h = cv2.boundingRect(contour)
             cx, cy = center_shape(contour)
             cv2.rectangle(output, (x, y), (x + w, y + h), (0, 255, 0), 2)
             cv2.circle(output, (cx, cy), 5, (0, 0, 255), -1)
             cv2.putText(
                 output,
-                f"Area: {int(area)} | Center: ({cx}, {cy})",
+                f"#{object_count} | Area: {int(area)} | Center: ({cx}, {cy})",
                 (x, max(y - 8, 15)),
                 cv2.FONT_HERSHEY_SIMPLEX,
                 0.55,
@@ -38,7 +40,17 @@ def process_frame(
                 2,
             )
 
-    return output, mask
+    cv2.putText(
+        output,
+        f"Objects detected: {object_count}",
+        (12, 28),
+        cv2.FONT_HERSHEY_SIMPLEX,
+        0.75,
+        (0, 255, 0),
+        2,
+    )
+
+    return output, mask, object_count
 
 
 def main() -> None:
@@ -57,7 +69,7 @@ def main() -> None:
         if frame is None:
             raise ValueError(f"Não foi possível ler a imagem: {input_path}")
 
-        output, mask = process_frame(frame, lower_hsv, upper_hsv, min_area=min_area)
+        output, mask, _ = process_frame(frame, lower_hsv, upper_hsv, min_area=min_area)
         cv2.imshow("Original com Deteccao", output)
         # cv2.imshow("Mascara HSV Manual", mask)
         cv2.waitKey(0)
@@ -74,7 +86,7 @@ def main() -> None:
                 if not ret:
                     break
 
-                output, mask = process_frame(frame, lower_hsv, upper_hsv, min_area=min_area)
+                output, mask, _ = process_frame(frame, lower_hsv, upper_hsv, min_area=min_area)
                 cv2.imshow("Original com Deteccao", output)
                 # cv2.imshow("Mascara HSV Manual", mask)
 
