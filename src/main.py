@@ -1,41 +1,93 @@
+from pathlib import Path
 import cv2
 import numpy as np
 from utils import center_shape, mask_hsv
 
-frame = cv2.imread("dados/exemplo_2.jpg")
-if frame is None:
-    raise FileNotFoundError("Imagem não encontrada em dados/exemplo_2.jpg")
+IMAGE_EXTENSIONS = {".jpg", ".jpeg", ".png", ".bmp", ".webp"}
+VIDEO_EXTENSIONS = {".mp4", ".avi", ".mov", ".mkv", ".webm"}
 
-blurred = cv2.GaussianBlur(frame, (5, 5), 0)
-hsv = cv2.cvtColor(blurred, cv2.COLOR_BGR2HSV)
 
-lower_hsv = np.array([35, 80, 80], dtype=np.uint8)
-upper_hsv = np.array([85, 255, 255], dtype=np.uint8)
-mask = mask_hsv(hsv, lower_hsv, upper_hsv)
+def process_frame(
+    frame: np.ndarray,
+    lower_hsv: np.ndarray,
+    upper_hsv: np.ndarray,
+    min_area: int = 800,
+) -> tuple[np.ndarray, np.ndarray]:
+    """Applies the color segmentation pipeline and returns (output, mask)."""
+    blurred = cv2.GaussianBlur(frame, (5, 5), 0)
+    hsv = cv2.cvtColor(blurred, cv2.COLOR_BGR2HSV)
+    mask = mask_hsv(hsv, lower_hsv, upper_hsv)
 
-contours, _ = cv2.findContours(mask, cv2.RETR_EXTERNAL, cv2.CHAIN_APPROX_SIMPLE)
-output = frame.copy()
+    contours, _ = cv2.findContours(mask, cv2.RETR_EXTERNAL, cv2.CHAIN_APPROX_SIMPLE)
+    output = frame.copy()
 
-min_area = 400
+    for contour in contours:
+        area = cv2.contourArea(contour)
+        if area > min_area:
+            x, y, w, h = cv2.boundingRect(contour)
+            cx, cy = center_shape(contour)
+            cv2.rectangle(output, (x, y), (x + w, y + h), (0, 255, 0), 2)
+            cv2.circle(output, (cx, cy), 5, (0, 0, 255), -1)
+            cv2.putText(
+                output,
+                f"Area: {int(area)} | Center: ({cx}, {cy})",
+                (x, max(y - 8, 15)),
+                cv2.FONT_HERSHEY_SIMPLEX,
+                0.55,
+                (0, 255, 0),
+                2,
+            )
 
-for cnt in contours:
-    area = cv2.contourArea(cnt)
-    if area > min_area:
-        x, y, w, h = cv2.boundingRect(cnt)
-        cx, cy = center_shape(cnt)
-        cv2.rectangle(output, (x, y), (x + w, y + h), (0, 255, 0), 2)
-        cv2.circle(output, (cx, cy), 5, (0, 0, 255), -1)
-        cv2.putText(
-            output,
-            f"Area: {int(area)} | Centro: ({cx}, {cy})",
-            (x, max(y - 8, 15)),
-            cv2.FONT_HERSHEY_SIMPLEX,
-            0.55,
-            (0, 255, 0),
-            2,
-        )
+    return output, mask
 
-cv2.imshow("Original com Deteccao", output)
-# cv2.imshow("Mascara HSV Manual", mask)
-cv2.waitKey(0)
-cv2.destroyAllWindows()
+
+def main() -> None:
+    input_path = Path("dados/exemplo_2.jpg")  # Change to .mp4, .avi, etc. for video
+    if not input_path.exists():
+        raise FileNotFoundError(f"Arquivo não encontrado em {input_path}")
+
+    lower_hsv = np.array([35, 80, 80], dtype=np.uint8)
+    upper_hsv = np.array([85, 255, 255], dtype=np.uint8)
+    min_area = 800
+
+    ext = input_path.suffix.lower()
+
+    if ext in IMAGE_EXTENSIONS:
+        frame = cv2.imread(str(input_path))
+        if frame is None:
+            raise ValueError(f"Não foi possível ler a imagem: {input_path}")
+
+        output, mask = process_frame(frame, lower_hsv, upper_hsv, min_area=min_area)
+        cv2.imshow("Original com Deteccao", output)
+        # cv2.imshow("Mascara HSV Manual", mask)
+        cv2.waitKey(0)
+        cv2.destroyAllWindows()
+
+    elif ext in VIDEO_EXTENSIONS:
+        cap = cv2.VideoCapture(str(input_path))
+        if not cap.isOpened():
+            raise ValueError(f"Não foi possível abrir o vídeo: {input_path}")
+
+        try:
+            while True:
+                ret, frame = cap.read()
+                if not ret:
+                    break
+
+                output, mask = process_frame(frame, lower_hsv, upper_hsv, min_area=min_area)
+                cv2.imshow("Original com Deteccao", output)
+                # cv2.imshow("Mascara HSV Manual", mask)
+
+                key = cv2.waitKey(30) & 0xFF
+                if key in (ord("q"), 27):
+                    break
+        finally:
+            cap.release()
+            cv2.destroyAllWindows()
+
+    else:
+        raise ValueError(f"Formato não suportado: {ext}")
+
+
+if __name__ == "__main__":
+    main()
