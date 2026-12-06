@@ -54,7 +54,7 @@ def process_frame(
 
 
 def main() -> None:
-    input_path = Path("dados/exemplo_2.jpg")  # Change to .mp4, .avi, etc. for video
+    input_path = Path("dados/exemplo_3.mp4")  # Change to .mp4, .avi, etc. for video
     if not input_path.exists():
         raise FileNotFoundError(f"Arquivo não encontrado em {input_path}")
 
