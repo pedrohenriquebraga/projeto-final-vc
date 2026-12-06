@@ -21,7 +21,7 @@ Desenvolver uma aplicação em Python capaz de segmentar objetos por faixa de co
 2. **Espaço de Cor HSV:** conversão de BGR para HSV (`cvtColor`), separando matiz (*Hue*), saturação (*Saturation*) e brilho (*Value*).
 3. **Segmentação por Limiarização (`mask_hsv`):** criação manual de máscara binária via filtragem por intervalos `lower_hsv` e `upper_hsv` (implementada em `src/utils.py`).
 4. **Morfologia Matemática:** abertura (`MORPH_OPEN`) para remover ruídos externos e fechamento (`MORPH_CLOSE`) para preencher falhas internas na máscara.
-5. **Análise de Contornos e Geometria:** detecção de contornos externos (`findContours`), cálculo de caixa delimitadora (`boundingRect`) e cálculo manual do centroide (`center_shape` em `src/utils.py`).
+5. **Análise de Contornos e Geometria:** detecção de contornos externos (`findContours`), cálculo de caixa delimitadora (`boundingRect`) e cálculo do centroide por momentos da imagem (cv2.moments, em center_shape no src/utils.py).
 
 ---
 
@@ -33,8 +33,8 @@ Desenvolver uma aplicação em Python capaz de segmentar objetos por faixa de co
 
 ```bash
 PYTHONPATH=src python src/main.py
-
 ---
+Serão abertas duas janelas: a imagem original com as detecções (caixa, centroide e contagem) e a máscara HSV após a morfologia.
 
 ## 📁 Estrutura do Projeto
 
